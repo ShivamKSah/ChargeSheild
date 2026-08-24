@@ -49,7 +49,7 @@ app/evidence.py                   → rule-based, explainable chargeback evidenc
 app/cases.py                      → append-only analyst review case store and resolution state
 app/simulate.py                   → realistic synthetic transaction generator, powers the live demo
 app/schemas.py                    → request/response contracts
-dashboard/index.html              → 7-tab ops console (served at /) — see below
+ dashboard/index.html              → 8-tab ops console (served at /) — see below
 ```
 
 ### Dashboard tabs

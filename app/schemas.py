@@ -36,6 +36,7 @@ class Case(BaseModel):
     case_id: str
     txn_id: str
     status: str
+    fraud_probability: float
     analyst_note: str = ""
     created_at: str
     resolved_at: str | None = None

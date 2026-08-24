@@ -22,6 +22,15 @@ LEGIT_LIKE = {
 }
 
 
+def review_transaction(txn_id):
+    return {
+        **LEGIT_LIKE,
+        "txn_id": txn_id,
+        "amount_dev_from_avg": 4,
+        "merchant_risk_tier": 2,
+    }
+
+
 def test_health():
     r = client.get("/health")
     assert r.status_code == 200
@@ -144,3 +153,54 @@ def test_cases_and_evidence_pdf():
     assert pdf.status_code == 200
     assert pdf.headers["content-type"] == "application/pdf"
     assert pdf.content.startswith(b"%PDF")
+
+
+def test_review_score_auto_creates_open_case():
+    txn = review_transaction("txn_review_auto_create")
+    score = client.post("/score", json=txn)
+    assert score.status_code == 200
+    assert score.json()["decision"] == "review"
+    cases = client.get("/cases?status=open").json()
+    matching = [case for case in cases if case["txn_id"] == txn["txn_id"]]
+    assert matching and matching[0]["status"] == "open"
+    assert matching[0]["fraud_probability"] == score.json()["fraud_probability"]
+
+
+def test_case_detail_includes_transaction_and_shap():
+    txn = review_transaction("txn_review_detail")
+    client.post("/score", json=txn)
+    case = next(case for case in client.get("/cases").json() if case["txn_id"] == txn["txn_id"])
+    detail = client.get(f"/cases/{case['case_id']}")
+    assert detail.status_code == 200
+    body = detail.json()
+    assert body["transaction"]["txn_id"] == txn["txn_id"]
+    assert len(body["score"]["signal_contributions"]) == 9
+
+
+def test_case_approve_sets_resolved_state():
+    txn = review_transaction("txn_review_approve")
+    client.post("/score", json=txn)
+    case = next(case for case in client.get("/cases").json() if case["txn_id"] == txn["txn_id"])
+    resolved = client.post(f"/cases/{case['case_id']}/resolve", json={"action": "approve", "note": "Reviewed"})
+    assert resolved.status_code == 200
+    assert resolved.json()["status"] == "approved"
+    assert resolved.json()["resolved_at"] is not None
+
+
+def test_case_override_block_sets_resolved_state():
+    txn = review_transaction("txn_review_override_block")
+    client.post("/score", json=txn)
+    case = next(case for case in client.get("/cases").json() if case["txn_id"] == txn["txn_id"])
+    resolved = client.post(f"/cases/{case['case_id']}/resolve", json={"action": "override_block", "note": "Escalated"})
+    assert resolved.status_code == 200
+    assert resolved.json()["status"] == "overridden_block"
+
+
+def test_case_resolution_is_audited():
+    txn = review_transaction("txn_review_audit")
+    client.post("/score", json=txn)
+    case = next(case for case in client.get("/cases").json() if case["txn_id"] == txn["txn_id"])
+    client.post(f"/cases/{case['case_id']}/resolve", json={"action": "approve", "note": "Logged"})
+    audit = client.get("/audit-log?type=case_resolution&limit=20")
+    assert audit.status_code == 200
+    assert any(row["txn_id"] == txn["txn_id"] for row in audit.json())

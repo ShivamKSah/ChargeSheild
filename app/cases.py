@@ -40,6 +40,7 @@ def create_case(txn_id, score):
         case_id=f"case_{txn_id}_{int(datetime.now(timezone.utc).timestamp() * 1000)}",
         txn_id=txn_id,
         status="open",
+        fraud_probability=score.fraud_probability,
         analyst_note="",
         created_at=_now(),
         resolved_at=None,

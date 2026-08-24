@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-08-24T05:34:17.602581+00:00",
-  "train_seconds": 4.45,
+  "generated_at": "2026-08-24T11:17:41.608766+00:00",
+  "train_seconds": 13.25,
   "test_set_size": 12500,
   "test_fraud_count": 287,
   "operating_threshold": 0.163,
