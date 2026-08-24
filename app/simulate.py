@@ -7,13 +7,27 @@ separate, cherry-picked distribution.
 import random
 import uuid
 
-FRAUD_RATE = 0.12  # elevated vs. the 2.3% base rate so a short live demo actually shows blocks
+FRAUD_RATE = 0.30  # elevated vs. the 2.3% base rate so a short live demo shows all decisions
+_generated_count = 0
 
 
 def random_transaction() -> dict:
+    global _generated_count
+    _generated_count += 1
     is_fraud = random.random() < FRAUD_RATE
+    force_review = _generated_count % 6 == 0
 
-    if is_fraud:
+    if force_review:
+        amount = round(random.uniform(400, 900), 2)
+        velocity_1h = 0
+        amount_dev = 4.0
+        new_device = 0
+        new_geo = 0
+        hour = 15
+        merchant_risk_tier = 2
+        ip_mismatch = 0
+        cvv_retry = 0
+    elif is_fraud:
         amount = round(random.gammavariate(2.0, 4500), 2)
         velocity_1h = min(int(random.expovariate(1 / 4.2)), 15)
         amount_dev = round(max(0, random.gauss(3.1, 1.4)), 2)

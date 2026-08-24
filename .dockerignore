@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/transactions.csv
+models/*.joblib
+models/*.jsonl
+.git
+.env
+.venv/
+*.egg-info/

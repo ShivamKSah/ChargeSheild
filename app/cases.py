@@ -21,6 +21,8 @@ def _events():
 def list_cases(status=None):
     latest = {}
     for event in _events():
+        if "fraud_probability" not in event:
+            event["fraud_probability"] = None
         latest[event["case_id"]] = event
     cases = [Case(**event) for event in latest.values()]
     if status:

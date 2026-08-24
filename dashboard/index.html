@@ -566,7 +566,7 @@ function renderScoreResult(r){
   document.getElementById("counterfactualBtn").addEventListener("click", async () => {
     const res = await fetch(API + "/score/counterfactual", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({txn_id:r.txn_id})});
     const flips = await res.json();
-    document.getElementById("counterfactualResult").innerHTML = (flips.length ? flips.slice(0,3).map(f => `If ${f.feature} changed from ${f.current_value} to ${f.needed_value}, this would be ${f.would_flip_to}.`) : "No single-feature flip found.");
+    document.getElementById("counterfactualResult").innerHTML = (flips.length ? flips.slice(0,3).map(f => `If ${f.feature} changed from ${f.current_value} to ${f.needed_value}, this would be ${f.would_flip_to}.`) : "This decision is driven by multiple strong signals together — no single change would flip it. Try a less extreme example.");
   });
 }
 
@@ -606,7 +606,9 @@ async function loadCases(){
   async function card(c){
     const detail = await (await fetch(API + "/cases/" + encodeURIComponent(c.case_id))).json();
     const score = detail.score || {}; const age = Math.max(0, Math.floor((Date.now()-new Date(c.created_at))/86400000));
-    return `<div class="case-card"><div class="case-meta"><b>${c.txn_id}</b><span>${pct(c.fraud_probability)} · ${age}d old</span></div><div class="case-detail">Top signal: ${(score.top_risk_signals || ["—"])[0]}<br>${(score.reason_codes || []).map(code => `<span class="reason-badge">${code}</span>`).join("")}<br><button class="btn small" data-case="${c.case_id}" data-action="approve">Approve</button> <button class="btn small secondary" data-case="${c.case_id}" data-action="override_allow">Override allow</button> <button class="btn small secondary" data-case="${c.case_id}" data-action="override_block">Override block</button><textarea data-note="${c.case_id}" rows="2" placeholder="Analyst note"></textarea></div></div>`;
+    const transaction = detail.transaction || {}; const shap = (score.signal_contributions || []).slice(0, 3);
+    const shapText = shap.map(signal => `${signal.feature} ${signal.contribution > 0 ? "+" : ""}${signal.contribution}`).join(" · ");
+    return `<div class="case-card"><div class="case-meta"><b>${c.txn_id}</b><span>${pct(c.fraud_probability)} · ${age}d old</span></div><div class="case-detail">Top signal: ${(score.top_risk_signals || ["—"])[0]}<br>${(score.reason_codes || []).map(code => `<span class="reason-badge">${code}</span>`).join("")}<br>Transaction: ₹${transaction.amount_inr ?? "—"} · velocity ${transaction.velocity_1h ?? "—"}<br>Top SHAP: ${shapText || "—"}<br><button class="btn small" data-case="${c.case_id}" data-action="approve">Approve</button> <button class="btn small secondary" data-case="${c.case_id}" data-action="override_allow">Override allow</button> <button class="btn small secondary" data-case="${c.case_id}" data-action="override_block">Override block</button><textarea data-note="${c.case_id}" rows="2" placeholder="Analyst note"></textarea></div></div>`;
   }
   document.getElementById("caseList").innerHTML = open.length ? (await Promise.all(open.map(card))).join("") : '<div class="empty">No open review cases.</div>';
   document.getElementById("resolvedCaseList").innerHTML = resolved.length ? resolved.map(c => `<div class="case-card"><div class="case-meta"><b>${c.txn_id}</b><span>${c.status}</span></div><div class="case-detail">${c.analyst_note || "No analyst note"}</div></div>`).join("") : '<div class="empty">No resolved cases.</div>';
