@@ -18,7 +18,7 @@ ChargeShield is a working risk decision layer, not a static mockup. Its architec
 
 New-Item -ItemType Directory -Force (Split-Path $output) | Out-Null
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$synth.Rate = 0
+$synth.Rate = -2
 $synth.Volume = 100
 $synth.SetOutputToWaveFile($output)
 $synth.Speak($text)
