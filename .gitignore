@@ -5,6 +5,8 @@ data/transactions.csv
 models/*.joblib
 models/audit_log.jsonl
 models/cases.jsonl
+pitch/rendered/
+pitch/*.mp4
 # metrics.json IS tracked on purpose — it's the held-out test evidence judges need to see
 .env
 .venv/
